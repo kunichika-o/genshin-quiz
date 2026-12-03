@@ -168,7 +168,7 @@ export async function drawResultCard(canvas: HTMLCanvasElement, input: ResultCar
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#7d8699';
   ctx.font = `400 14px ${FONT}`;
-  ctx.fillText(`非公式ファンサイト / ${SHOW_IMAGES ? '画像・' : ''}データ出典: HoYoWiki / © HoYoverse`, 48, H - 34);
+  ctx.fillText(`${SHOW_IMAGES ? '画像・' : ''}データ出典: HoYoWiki / © HoYoverse`, 48, H - 34);
   ctx.textAlign = 'right';
   ctx.fillText(url.replace(/^https?:\/\//, ''), W - 48, H - 34);
 }

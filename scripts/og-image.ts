@@ -55,7 +55,7 @@ async function makeBase() {
     <text x="${W / 2}" y="164" font-family="${FONT}" font-size="60" font-weight="700" fill="#ece5d8" text-anchor="middle">原神キャラ、何人言える？</text>
     <text x="${W / 2}" y="216" font-family="${FONT}" font-size="26" fill="#a9b1c2" text-anchor="middle">プレイアブルキャラの名前当てクイズ ／ ひらがな・英語名でもOK</text>
     ${cells}
-    <text x="${W / 2}" y="${H - 38}" font-family="${FONT}" font-size="16" fill="#7d8699" text-anchor="middle">非公式ファンサイト ／ © HoYoverse</text>
+    <text x="${W / 2}" y="${H - 38}" font-family="${FONT}" font-size="16" fill="#7d8699" text-anchor="middle">© HoYoverse</text>
   </svg>`;
   await mkdir(dirname(BASE_FILE), { recursive: true });
   await sharp(Buffer.from(svg)).png().toFile(BASE_FILE);
