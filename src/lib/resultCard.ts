@@ -55,15 +55,25 @@ function drawInitial(ctx: CanvasRenderingContext2D, ch: string, x: number, y: nu
   ctx.fillText(ch, x + size / 2, y + size / 2 + 1);
 }
 
+/** 描画の呼び出し番号。画像の読み込み待ちの間に新しい描画が始まったら、古い描画は捨てる */
+let latestDraw = 0;
+
 export async function drawResultCard(canvas: HTMLCanvasElement, input: ResultCardInput): Promise<void> {
   const { characters, solved, revealed, elapsedMs, hintCount, url } = input;
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
+  const drawId = ++latestDraw;
   const base = import.meta.env.BASE_URL;
   const images = SHOW_IMAGES
     ? await Promise.all(characters.map((c) => loadImage(base + c.image)))
     : characters.map(() => null);
+  if (drawId !== latestDraw) return;
+
+  // 幅を設定し直すとキャンバスの中身と描画設定（文字の揃え方など）が初期化される。
+  // 画像を待ったあと、描き始める直前に行う
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
 
   // 背景
   const bg = ctx.createLinearGradient(0, 0, W, H);
