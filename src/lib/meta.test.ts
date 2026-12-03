@@ -28,3 +28,23 @@ describe('visibleHints', () => {
     expect(new Set(visibleHints('region', 'rarity'))).toEqual(new Set(['region', 'rarity']));
   });
 });
+
+describe('図鑑の小分け', () => {
+  it('レア度でも全キャラがちょうど1回ずつ分かれる', () => {
+    const ids = groupCharacters(characters, 'rarity').flatMap((g) => g.characters.map((c) => c.id));
+    expect(new Set(ids).size).toBe(characters.length);
+    expect(ids.length).toBe(characters.length);
+  });
+
+  it('並び × 小分けのどの組み合わせでも、各グループのキャラが欠けず重複しない', () => {
+    for (const { key: main } of GROUP_OPTIONS) {
+      for (const sub of ['element', 'weapon', 'region', 'rarity', 'version'] as const) {
+        for (const g of groupCharacters(characters, main)) {
+          const ids = groupCharacters(g.characters, sub).flatMap((child) => child.characters.map((c) => c.id));
+          expect(ids.length, `${main}/${sub}/${g.label}`).toBe(g.characters.length);
+          expect(new Set(ids).size).toBe(g.characters.length);
+        }
+      }
+    }
+  });
+});

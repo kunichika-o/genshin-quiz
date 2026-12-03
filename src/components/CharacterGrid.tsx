@@ -14,18 +14,43 @@ interface Props {
   compact?: boolean;
   /** 「?」のマスに表示するヒント */
   sub: SubHint;
+  /** 図鑑モード: 全キャラを表示し、小分けがあれば分けて並べる */
+  revealAll?: boolean;
   onSelect: (c: Character) => void;
 }
 
 /** compact のとき、この人数以下のグループは横に並べる */
 const SMALL_GROUP = 4;
 
-export function CharacterGrid({ groups, solved, revealed, hints, unsolvedOnly, flashIds, compact, sub, onSelect }: Props) {
+export function CharacterGrid({ groups, solved, revealed, hints, unsolvedOnly, flashIds, compact, sub, revealAll, onSelect }: Props) {
   return (
     <div className={`groups${compact ? ' compact' : ''}`}>
       {groups.map((g) => {
         const done = g.characters.filter((c) => solved.has(c.id)).length;
-        const visible = unsolvedOnly ? g.characters.filter((c) => !solved.has(c.id)) : g.characters;
+        const visible = unsolvedOnly && !revealAll ? g.characters.filter((c) => !solved.has(c.id)) : g.characters;
+        const renderTiles = (list: Character[]) =>
+          list.map((c) => {
+            const state = revealAll || solved.has(c.id) ? 'solved' : revealed ? 'revealed' : 'hidden';
+            const tile = (
+              <Tile
+                key={c.id}
+                character={c}
+                state={state}
+                hintCount={revealAll ? 0 : (hints[c.id]?.length ?? 0)}
+                flash={flashIds.has(c.id)}
+                sub={sub}
+                onSelect={onSelect}
+              />
+            );
+            if (!g.showAffiliation) return tile;
+            // 所属は答えのヒントになるので、正解（またはギブアップ）するまで出さない
+            return (
+              <div key={c.id} className="tile-wrap">
+                {tile}
+                <span className="tile-caption">{state === 'hidden' ? '' : c.affiliation && c.affiliation !== 'なし' ? c.affiliation : '所属なし'}</span>
+              </div>
+            );
+          });
         return (
           <section
             key={g.key}
@@ -34,36 +59,23 @@ export function CharacterGrid({ groups, solved, revealed, hints, unsolvedOnly, f
           >
             <h2 className="group-title">
               <span className="group-label">{g.label}</span>
-              <span className="group-count">
-                {done} / {g.characters.length}
-              </span>
-              {done === g.characters.length && <span className="group-complete">COMPLETE</span>}
+              <span className="group-count">{revealAll ? `${g.characters.length}人` : `${done} / ${g.characters.length}`}</span>
+              {!revealAll && done === g.characters.length && <span className="group-complete">COMPLETE</span>}
             </h2>
-            {visible.length > 0 ? (
-              <div className="grid">
-                {visible.map((c) => {
-                  const state = solved.has(c.id) ? 'solved' : revealed ? 'revealed' : 'hidden';
-                  const tile = (
-                    <Tile
-                      key={c.id}
-                      character={c}
-                      state={state}
-                      hintCount={hints[c.id]?.length ?? 0}
-                      flash={flashIds.has(c.id)}
-                      sub={sub}
-                      onSelect={onSelect}
-                    />
-                  );
-                  if (!g.showAffiliation) return tile;
-                  // 所属は答えのヒントになるので、正解（またはギブアップ）するまで出さない
-                  return (
-                    <div key={c.id} className="tile-wrap">
-                      {tile}
-                      <span className="tile-caption">{state === 'hidden' ? '' : c.affiliation && c.affiliation !== 'なし' ? c.affiliation : '所属なし'}</span>
-                    </div>
-                  );
-                })}
+            {revealAll && g.children ? (
+              <div className="subgroups">
+              {g.children.map((child) => (
+                <div key={child.key} className="subgroup" style={{ '--sub': child.color } as CSSProperties}>
+                  <h3 className="subgroup-title">
+                    {child.label}
+                    <span className="group-count">{child.characters.length}人</span>
+                  </h3>
+                  <div className="grid">{renderTiles(child.characters)}</div>
+                </div>
+              ))}
               </div>
+            ) : visible.length > 0 ? (
+              <div className="grid">{renderTiles(visible)}</div>
             ) : (
               <p className="group-empty">このグループは全員正解しました。</p>
             )}

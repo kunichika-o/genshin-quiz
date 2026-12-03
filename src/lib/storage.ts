@@ -1,4 +1,4 @@
-import { GROUP_OPTIONS, SUB_OPTIONS, type GroupBy, type HintKey, type SubHint } from './meta.ts';
+import { GROUP_OPTIONS, SUB_OPTIONS, ZUKAN_SUB_OPTIONS, type GroupBy, type HintKey, type SubHint, type ZukanSub } from './meta.ts';
 
 /** 進捗はキャラクターIDで保存するので、キャラが追加されても壊れない */
 export interface SavedProgress {
@@ -75,6 +75,8 @@ export interface Settings {
   sound: boolean;
   /** 効果音の音量（0〜1） */
   volume: number;
+  /** 図鑑モードの小分け */
+  zukanSub: ZukanSub;
 }
 
 export function loadSettings(): Settings {
@@ -84,6 +86,7 @@ export function loadSettings(): Settings {
   // 効果音は初期状態ではオフ
   const sound = typeof saved?.sound === 'boolean' ? saved.sound : false;
   const volume = typeof saved?.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : 0.5;
-  return { groupBy, sub, sound, volume };
+  const zukanSub = ZUKAN_SUB_OPTIONS.some((o) => o.key === saved?.zukanSub) ? saved!.zukanSub! : 'none';
+  return { groupBy, sub, sound, volume, zukanSub };
 }
 export const saveSettings = (s: Settings) => write(SETTINGS_KEY, s);

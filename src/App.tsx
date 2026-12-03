@@ -2,7 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import data from './data/characters.json';
 import type { Character, CharacterData } from './types.ts';
 import { useQuiz } from './hooks/useQuiz.ts';
-import { GROUP_OPTIONS, SUB_OPTIONS, groupCharacters, visibleHints, type GroupBy, type SubHint } from './lib/meta.ts';
+import {
+  GROUP_OPTIONS,
+  SUB_OPTIONS,
+  ZUKAN_SUB_OPTIONS,
+  groupCharacters,
+  visibleHints,
+  type GroupBy,
+  type SubHint,
+  type ZukanSub,
+} from './lib/meta.ts';
 import { formatDate } from './lib/format.ts';
 import { loadSettings, saveSettings } from './lib/storage.ts';
 import { SHOW_IMAGES } from './config.ts';
@@ -21,6 +30,9 @@ export default function App() {
   const [sub, setSub] = useState<SubHint>(() => loadSettings().sub);
   const [soundOn, setSoundOn] = useState(() => loadSettings().sound);
   const [volume, setVolume] = useState(() => loadSettings().volume);
+  // クイズと図鑑（全キャラを眺めるモード）。毎回クイズから始める
+  const [mode, setMode] = useState<'quiz' | 'zukan'>('quiz');
+  const [zukanSub, setZukanSub] = useState<ZukanSub>(() => loadSettings().zukanSub);
   const visible = useMemo(() => visibleHints(groupBy, sub), [groupBy, sub]);
   const [unsolvedOnly, setUnsolvedOnly] = useState(false);
   const [selected, setSelected] = useState<Character | null>(null);
@@ -28,9 +40,22 @@ export default function App() {
   const [flashIds, setFlashIds] = useState<Set<string>>(new Set());
 
   const groups = useMemo(() => groupCharacters(characters, groupBy), [groupBy]);
+  // 図鑑: 並びの各グループを、さらに小分けする（並びと同じ分け方は選べない）
+  const zukanSubOptions = ZUKAN_SUB_OPTIONS.filter((o) => o.key !== groupBy);
+  const effectiveZukanSub: ZukanSub = zukanSub === groupBy ? 'none' : zukanSub;
+  const zukanGroups = useMemo(
+    () =>
+      effectiveZukanSub === 'none'
+        ? groups
+        : groups.map((g) => ({ ...g, children: groupCharacters(g.characters, effectiveZukanSub) })),
+    [groups, effectiveZukanSub],
+  );
   const revealed = quiz.status === 'gaveUp';
 
-  useEffect(() => saveSettings({ groupBy, sub, sound: soundOn, volume }), [groupBy, sub, soundOn, volume]);
+  useEffect(
+    () => saveSettings({ groupBy, sub, sound: soundOn, volume, zukanSub }),
+    [groupBy, sub, soundOn, volume, zukanSub],
+  );
   useEffect(() => setSoundEnabled(soundOn), [soundOn]);
   useEffect(() => setSoundVolume(volume), [volume]);
 
@@ -97,25 +122,38 @@ export default function App() {
         <p className="lead">
           プレイアブルキャラクター <strong>{quiz.total}人</strong> の名前を全部答えよう（旅人を除く）
         </p>
+        <div className="mode-switch" role="group" aria-label="モード">
+          <button type="button" aria-pressed={mode === 'quiz'} onClick={() => setMode('quiz')}>
+            クイズ
+          </button>
+          <button type="button" aria-pressed={mode === 'zukan'} onClick={() => setMode('zukan')}>
+            図鑑
+          </button>
+        </div>
       </header>
 
       <main>
-        <AnswerBar
-          key={session}
-          ref={inputRef}
-          quiz={quiz}
-          onCorrect={onCorrect}
-          onWrong={playWrong}
-          onAlready={playAlready}
-          soundOn={soundOn}
-          onToggleSound={toggleSound}
-          volume={volume}
-          onVolumeChange={(v) => {
-            setVolume(v);
-            setSoundVolume(v);
-          }}
-          onVolumeCommit={playCorrect}
-        />
+        {mode === 'quiz' && (
+          <AnswerBar
+            key={session}
+            ref={inputRef}
+            quiz={quiz}
+            onCorrect={onCorrect}
+            onWrong={playWrong}
+            onAlready={playAlready}
+            soundOn={soundOn}
+            onToggleSound={toggleSound}
+            volume={volume}
+            onVolumeChange={(v) => {
+              setVolume(v);
+              setSoundVolume(v);
+            }}
+            onVolumeCommit={playCorrect}
+          />
+        )}
+        {mode === 'zukan' && (
+          <p className="zukan-lead">全キャラクターを眺められます。カードを押すとプロフィールが見られます（クイズの進捗はそのままです）。</p>
+        )}
 
         <div className="toolbar">
           <div className="toolbar-row">
@@ -128,45 +166,63 @@ export default function App() {
               ))}
             </div>
           </div>
-          <div className="toolbar-row">
-            <span className="toolbar-label" id="label-sub">マスのヒント</span>
-            <div className="segmented" role="group" aria-labelledby="label-sub">
-              {SUB_OPTIONS.map((o) => (
-                <button key={o.key} type="button" aria-pressed={sub === o.key} onClick={() => setSub(o.key)}>
-                  {o.label}
+          {mode === 'quiz' ? (
+            <>
+              <div className="toolbar-row">
+                <span className="toolbar-label" id="label-sub">マスのヒント</span>
+                <div className="segmented" role="group" aria-labelledby="label-sub">
+                  {SUB_OPTIONS.map((o) => (
+                    <button key={o.key} type="button" aria-pressed={sub === o.key} onClick={() => setSub(o.key)}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="toggle">
+                <input type="checkbox" checked={unsolvedOnly} onChange={(e) => setUnsolvedOnly(e.target.checked)} />
+                未回答だけ表示
+              </label>
+              <div className="toolbar-actions">
+                <button type="button" className="btn" onClick={() => setResultOpen(true)}>
+                  {quiz.status === 'playing' ? '途中結果' : '結果を見る'}
                 </button>
-              ))}
+                {quiz.status === 'playing' ? (
+                  <button type="button" className="btn ghost" onClick={giveUp} disabled={quiz.solved.length === 0 && quiz.elapsedMs === 0}>
+                    ギブアップ
+                  </button>
+                ) : null}
+                <button type="button" className="btn ghost" onClick={restart}>
+                  最初から
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="toolbar-row">
+              <span className="toolbar-label" id="label-zukan-sub">小分け</span>
+              <div className="segmented" role="group" aria-labelledby="label-zukan-sub">
+                {zukanSubOptions.map((o) => (
+                  <button key={o.key} type="button" aria-pressed={effectiveZukanSub === o.key} onClick={() => setZukanSub(o.key)}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <label className="toggle">
-            <input type="checkbox" checked={unsolvedOnly} onChange={(e) => setUnsolvedOnly(e.target.checked)} />
-            未回答だけ表示
-          </label>
-          <div className="toolbar-actions">
-            <button type="button" className="btn" onClick={() => setResultOpen(true)}>
-              {quiz.status === 'playing' ? '途中結果' : '結果を見る'}
-            </button>
-            {quiz.status === 'playing' ? (
-              <button type="button" className="btn ghost" onClick={giveUp} disabled={quiz.solved.length === 0 && quiz.elapsedMs === 0}>
-                ギブアップ
-              </button>
-            ) : null}
-            <button type="button" className="btn ghost" onClick={restart}>
-              最初から
-            </button>
-          </div>
+          )}
         </div>
-        <p className="tip">「?」のマスを押すとヒント（武器種・地域・実装バージョンなど）を見られます。</p>
+        {mode === 'quiz' && (
+          <p className="tip">「?」のマスを押すとヒント（武器種・地域・実装バージョンなど）を見られます。</p>
+        )}
 
         <CharacterGrid
-          groups={groups}
+          groups={mode === 'zukan' ? zukanGroups : groups}
           solved={quiz.solvedSet}
           revealed={revealed}
           hints={quiz.hints}
           unsolvedOnly={unsolvedOnly}
           flashIds={flashIds}
-          compact={groupBy === 'affiliation'}
+          compact={groupBy === 'affiliation' && (mode === 'quiz' || effectiveZukanSub === 'none')}
           sub={sub}
+          revealAll={mode === 'zukan'}
           onSelect={setSelected}
         />
 
@@ -182,6 +238,7 @@ export default function App() {
               「並び」と「マスのヒント」を切り替えると、難易度を変えられます。マスのヒントを「なし」にすると難しくなります。
             </li>
             <li>進捗とタイムはこのブラウザに自動で保存されます。結果は画像にして保存・共有できます。</li>
+            <li>上の「図鑑」に切り替えると、全キャラクターを並び替えながら眺められます（クイズの進捗はそのままです）。</li>
           </ul>
         </section>
       </main>
@@ -210,7 +267,7 @@ export default function App() {
 
       <CharacterDialog
         character={selected}
-        unveiled={selected ? quiz.solvedSet.has(selected.id) || revealed : false}
+        unveiled={selected ? mode === 'zukan' || quiz.solvedSet.has(selected.id) || revealed : false}
         usedHints={selected ? (quiz.hints[selected.id] ?? []) : []}
         visible={visible}
         canUseHints={quiz.status === 'playing'}

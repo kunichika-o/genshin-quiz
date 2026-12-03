@@ -51,6 +51,18 @@ export const SUB_OPTIONS: { key: SubHint; label: string }[] = [
 
 export type GroupBy = 'element' | 'weapon' | 'region' | 'affiliation' | 'version';
 
+/** 図鑑モードの「小分け」（各グループの中をさらに分ける） */
+export type ZukanSub = 'none' | 'element' | 'weapon' | 'region' | 'rarity' | 'version';
+
+export const ZUKAN_SUB_OPTIONS: { key: ZukanSub; label: string }[] = [
+  { key: 'none', label: 'なし' },
+  { key: 'element', label: '元素' },
+  { key: 'weapon', label: '武器種' },
+  { key: 'region', label: '地域' },
+  { key: 'rarity', label: 'レア度' },
+  { key: 'version', label: '実装時期' },
+];
+
 /** 並びとマスの表示から、最初から見えている情報（ヒント扱いしない） */
 export function visibleHints(groupBy: GroupBy, sub: SubHint): Set<HintKey> {
   const visible = new Set<HintKey>();
@@ -124,9 +136,21 @@ export interface Group {
   characters: Character[];
   /** カードの下に所属を表示する（所属別の「その他」で使う） */
   showAffiliation?: boolean;
+  /** 図鑑モードの小分け */
+  children?: Group[];
 }
 
-export function groupCharacters(characters: Character[], by: GroupBy): Group[] {
+export function groupCharacters(characters: Character[], by: GroupBy | 'rarity'): Group[] {
+  if (by === 'rarity') {
+    return ([5, 4] as const)
+      .map((r) => ({
+        key: `r:${r}`,
+        label: '★'.repeat(r),
+        color: r === 5 ? '#e0ac52' : '#a98ae6',
+        characters: characters.filter((c) => c.rarity === r).sort(compareRelease),
+      }))
+      .filter((g) => g.characters.length > 0);
+  }
   if (by === 'element') {
     return ELEMENTS.map((e) => ({
       key: e.key,

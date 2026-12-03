@@ -83,6 +83,43 @@ a {
   color: var(--cream);
 }
 
+/* クイズ / 図鑑 の切り替え */
+.mode-switch {
+  display: inline-flex;
+  margin-top: 16px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(15, 20, 32, 0.6);
+}
+
+.mode-switch button {
+  min-width: 96px;
+  padding: 7px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.mode-switch button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #1b1f29;
+}
+
+.zukan-lead {
+  margin: 4px 2px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(29, 38, 56, 0.6);
+  font-size: 13px;
+  color: var(--text);
+}
+
 main {
   max-width: 1080px;
   margin: 0 auto;
@@ -411,6 +448,51 @@ main {
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, var(--line), transparent);
+}
+
+/* 図鑑の小分け: 入るだけ横に並べ、カードも固定幅で折り返す */
+.subgroups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 22px;
+}
+
+.subgroup {
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin: 4px 0 14px;
+}
+
+.subgroup .grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.subgroup .tile {
+  width: 56px;
+}
+
+@media (min-width: 720px) {
+  .subgroup .grid {
+    gap: 8px;
+  }
+  .subgroup .tile {
+    width: 80px;
+  }
+}
+
+.subgroup-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding-left: 8px;
+  border-left: 3px solid var(--sub, var(--line));
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub, var(--text));
 }
 
 .group-count {
