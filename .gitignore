@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+*.log
+# キャラクター画像はリポジトリに入れず、ビルド時に取得する（npm run fetch-images）
+public/characters/
+# プレビュー画像はデプロイ時に作る（npm run og-image）。下地は assets/og-base.png
+public/og-image.png
+dist-ssr
+# 個人用の環境変数（コミットしない）
+*.local

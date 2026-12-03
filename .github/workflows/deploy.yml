@@ -1,0 +1,97 @@
+name: データ更新とデプロイ
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 毎週木曜 9:00 (JST)。HoYoWiki と paimon.moe から最新のキャラクター情報を取得する
+    - cron: '0 0 * * 4'
+  workflow_dispatch:
+    inputs:
+      update_data:
+        description: 'HoYoWiki から最新データを取得してからデプロイする'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      UPDATE_DATA: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.update_data) }}
+      # リポジトリ変数 SHOW_IMAGES を false にすると、画像を取得・配信しない
+      SHOW_IMAGES: ${{ vars.SHOW_IMAGES != 'false' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: HoYoWiki と paimon.moe から最新データを取得
+        id: fetch
+        if: env.UPDATE_DATA == 'true'
+        run: npm run fetch-data
+
+      - name: テスト
+        run: npm test
+
+      - name: 更新したデータをコミット
+        if: env.UPDATE_DATA == 'true'
+        env:
+          CHANGES: ${{ steps.fetch.outputs.changes }}
+        run: |
+          git add src/data
+          if git diff --cached --quiet; then
+            echo "データに変更はありません"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: キャラクターデータを更新${CHANGES:+（$CHANGES）}"
+          git push
+
+      - name: 画像のキャッシュ
+        if: env.SHOW_IMAGES == 'true'
+        uses: actions/cache@v6
+        with:
+          path: public/characters
+          key: character-images-${{ hashFiles('src/data/characters.json') }}
+          restore-keys: character-images-
+
+      - name: キャラクター画像を取得
+        if: env.SHOW_IMAGES == 'true'
+        run: npm run fetch-images
+
+      - name: SNS 用のプレビュー画像を作成
+        run: npm run og-image
+
+      - name: ビルド
+        run: npm run build
+        env:
+          VITE_SHOW_IMAGES: ${{ env.SHOW_IMAGES }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
