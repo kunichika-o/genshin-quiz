@@ -12,11 +12,13 @@ interface State {
   status: Status;
   elapsedBefore: number;
   runningSince: number | null;
+  zukanUsed: boolean;
 }
 
 type Action =
   | { type: 'start'; now: number }
   | { type: 'pause'; now: number }
+  | { type: 'openZukan'; now: number }
   | { type: 'solve'; ids: string[]; now: number; total: number }
   | { type: 'hint'; id: string; key: HintKey }
   | { type: 'giveUp'; now: number }
@@ -28,11 +30,22 @@ const stopClock = (s: State, now: number) =>
 function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'start':
-      if (state.status !== 'playing' || state.runningSince !== null) return state;
+      // 再開は、1人目を正解したあと（タイマーは最初の正解から計る）
+      if (state.status !== 'playing' || state.runningSince !== null || state.solved.length === 0) return state;
       return { ...state, runningSince: action.now };
     case 'pause':
       if (state.runningSince === null) return state;
       return { ...state, elapsedBefore: stopClock(state, action.now), runningSince: null };
+    case 'openZukan': {
+      // タイマーを止め、遊んでいる途中（1人目を正解したあと）なら「図鑑あり」にする
+      const inProgress = state.status === 'playing' && state.solved.length > 0;
+      return {
+        ...state,
+        elapsedBefore: stopClock(state, action.now),
+        runningSince: null,
+        zukanUsed: state.zukanUsed || inProgress,
+      };
+    }
     case 'solve': {
       if (state.status !== 'playing') return state;
       const solved = [...state.solved, ...action.ids.filter((id) => !state.solved.includes(id))];
@@ -50,7 +63,7 @@ function reducer(state: State, action: Action): State {
       if (state.status !== 'playing') return state;
       return { ...state, status: 'gaveUp', elapsedBefore: stopClock(state, action.now), runningSince: null };
     case 'restart':
-      return { solved: [], hints: {}, status: 'playing', elapsedBefore: 0, runningSince: null };
+      return { solved: [], hints: {}, status: 'playing', elapsedBefore: 0, runningSince: null, zukanUsed: false };
   }
 }
 
@@ -88,6 +101,7 @@ export function useQuiz(characters: Character[]) {
         hints: state.hints,
         status: state.status,
         elapsedMs: stopClock(state, Date.now()),
+        zukanUsed: state.zukanUsed,
       });
     persist();
     window.addEventListener('pagehide', persist);
@@ -123,9 +137,10 @@ export function useQuiz(characters: Character[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.status]);
 
-  const start = useCallback(() => dispatch({ type: 'start', now: Date.now() }), []);
-  /** タイマーを止める（次に入力欄を触ると再開する） */
-  const pause = useCallback(() => dispatch({ type: 'pause', now: Date.now() }), []);
+  /** タイマーを再開する（まだ1人も正解していなければ何もしない） */
+  const resume = useCallback(() => dispatch({ type: 'start', now: Date.now() }), []);
+  /** 図鑑を開いた: タイマーを止めて、遊んでいる途中なら「図鑑あり」を記録する */
+  const openZukan = useCallback(() => dispatch({ type: 'openZukan', now: Date.now() }), []);
 
   /** 送信された回答を判定する */
   const answer = useCallback(
@@ -160,8 +175,9 @@ export function useQuiz(characters: Character[]) {
     status: state.status,
     elapsedMs,
     isNewBest,
-    start,
-    pause,
+    resume,
+    openZukan,
+    zukanUsed: state.zukanUsed,
     answer,
     takeHint,
     giveUp,

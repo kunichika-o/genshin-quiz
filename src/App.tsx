@@ -97,11 +97,14 @@ export default function App() {
     if (confirm('ギブアップして答えを表示しますか？')) quiz.giveUp();
   }
 
-  // 図鑑を開いている間はタイマーを止める（クイズに戻って入力欄を触ると再開）
-  const { pause } = quiz;
+  // タイマーはクイズ画面で遊んでいる間だけ進む: 図鑑を開いたら止め、クイズに戻ったらすぐ再開する
+  const { openZukan, resume } = quiz;
+  const prevMode = useRef(mode);
   useEffect(() => {
-    if (mode === 'zukan') pause();
-  }, [mode, pause]);
+    if (mode === 'zukan') openZukan();
+    else if (prevMode.current === 'zukan') resume();
+    prevMode.current = mode;
+  }, [mode, openZukan, resume]);
 
   // やり直すたびに回答欄を作り直して、前回のメッセージや入力を残さない
   const [session, setSession] = useState(0);
@@ -243,8 +246,10 @@ export default function App() {
             <li>
               「並び」と「マスのヒント」を切り替えると、難易度を変えられます。マスのヒントを「なし」にすると難しくなります。
             </li>
-            <li>進捗とタイムはこのブラウザに自動で保存されます。結果は画像にして保存・共有できます。</li>
-            <li>上の「図鑑」に切り替えると、全キャラクターを並び替えながら眺められます（クイズの進捗はそのままです）。</li>
+            <li>タイムは1人目を正解したときから計ります。進捗とタイムはこのブラウザに自動で保存され、結果は画像にして保存・共有できます。</li>
+            <li>
+              上の「図鑑」に切り替えると、全キャラクターを並び替えながら眺められます。図鑑を見ている間はタイマーが止まり、回答の途中で図鑑を見た場合は結果に「図鑑あり」と記録されます。
+            </li>
           </ul>
         </section>
       </main>
@@ -288,6 +293,7 @@ export default function App() {
         status={quiz.status}
         elapsedMs={quiz.elapsedMs}
         hintCount={quiz.hintCount}
+        zukanUsed={quiz.zukanUsed}
         isNewBest={quiz.isNewBest}
       />
     </>

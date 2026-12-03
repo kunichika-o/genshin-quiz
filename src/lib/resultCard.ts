@@ -9,6 +9,7 @@ export interface ResultCardInput {
   revealed: boolean;
   elapsedMs: number;
   hintCount: number;
+  zukanUsed: boolean;
   url: string;
 }
 
@@ -59,7 +60,7 @@ function drawInitial(ctx: CanvasRenderingContext2D, ch: string, x: number, y: nu
 let latestDraw = 0;
 
 export async function drawResultCard(canvas: HTMLCanvasElement, input: ResultCardInput): Promise<void> {
-  const { characters, solved, revealed, elapsedMs, hintCount, url } = input;
+  const { characters, solved, revealed, elapsedMs, hintCount, zukanUsed, url } = input;
   const drawId = ++latestDraw;
   const base = import.meta.env.BASE_URL;
   const images = SHOW_IMAGES
@@ -105,7 +106,7 @@ export async function drawResultCard(canvas: HTMLCanvasElement, input: ResultCar
   ctx.font = `500 18px ${FONT}`;
   ctx.fillStyle = '#d3bc8e';
   ctx.fillText(
-    `正解率 ${percent(count, total)}%　タイム ${formatTime(elapsedMs)}　ヒント ${hintCount}回`,
+    `正解率 ${percent(count, total)}%　タイム ${formatTime(elapsedMs)}　ヒント ${hintCount}回${zukanUsed ? '　図鑑あり' : ''}`,
     W - 48,
     138,
   );

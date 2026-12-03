@@ -14,13 +14,15 @@ interface Props {
   status: 'playing' | 'gaveUp' | 'cleared';
   elapsedMs: number;
   hintCount: number;
+  /** 回答の途中で図鑑を見たか */
+  zukanUsed: boolean;
   isNewBest: boolean;
 }
 
 // ビルド時の事前描画（サーバー側）では location が無いので空にする
 const pageUrl = () => (typeof location === 'undefined' ? '' : location.origin + location.pathname);
 
-export function ResultDialog({ open, onClose, characters, solved, status, elapsedMs: liveMs, hintCount, isNewBest }: Props) {
+export function ResultDialog({ open, onClose, characters, solved, status, elapsedMs: liveMs, hintCount, zukanUsed, isNewBest }: Props) {
   // 開いた時点のタイムで固定する（プレイ中に開いても毎秒描き直さない）
   const [elapsedMs, setElapsedMs] = useState(liveMs);
   useEffect(() => {
@@ -35,7 +37,7 @@ export function ResultDialog({ open, onClose, characters, solved, status, elapse
 
   const shareText =
     `原神キャラ、何人言える？ → ${count}/${total}人 言えました！` +
-    `（タイム ${formatTime(elapsedMs)}・ヒント${hintCount}回）`;
+    `（タイム ${formatTime(elapsedMs)}・ヒント${hintCount}回${zukanUsed ? '・図鑑あり' : ''}）`;
 
   useEffect(() => {
     if (!open || !canvasRef.current) return;
@@ -46,9 +48,10 @@ export function ResultDialog({ open, onClose, characters, solved, status, elapse
       revealed: status === 'gaveUp',
       elapsedMs,
       hintCount,
+      zukanUsed,
       url: pageUrl(),
     });
-  }, [open, characters, solved, status, elapsedMs, hintCount]);
+  }, [open, characters, solved, status, elapsedMs, hintCount, zukanUsed]);
 
   async function saveImage() {
     if (!canvasRef.current) return;
@@ -99,7 +102,7 @@ export function ResultDialog({ open, onClose, characters, solved, status, elapse
         <strong>{count}</strong> / {total}人<span>（{percent(count, total)}%）</span>
       </p>
       <p className="result-meta">
-        タイム {formatTime(elapsedMs)}　ヒント {hintCount}回
+        タイム {formatTime(elapsedMs)}　ヒント {hintCount}回{zukanUsed && '　図鑑あり'}
         {isNewBest && <span className="badge">自己ベスト更新</span>}
       </p>
       {best && !isNewBest && (

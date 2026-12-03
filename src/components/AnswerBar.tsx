@@ -125,11 +125,7 @@ export const AnswerBar = forwardRef<HTMLInputElement, Props>(function AnswerBar(
           autoCapitalize="off"
           spellCheck={false}
           enterKeyHint="done"
-          onFocus={quiz.start}
-          onChange={(e) => {
-            setValue(e.target.value);
-            quiz.start();
-          }}
+          onChange={(e) => setValue(e.target.value)}
           // 回答は Enter（回答ボタン）で送信したときだけ判定する。IME の確定の Enter では判定しない
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={() => {

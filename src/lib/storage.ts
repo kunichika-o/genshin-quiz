@@ -6,6 +6,8 @@ export interface SavedProgress {
   hints: Record<string, HintKey[]>;
   elapsedMs: number;
   status: 'playing' | 'gaveUp' | 'cleared';
+  /** 1人目を正解したあとに図鑑を開いたか */
+  zukanUsed: boolean;
 }
 
 export interface BestRecord {
@@ -50,7 +52,8 @@ export function loadProgress(validIds: Set<string>): SavedProgress {
   // 新キャラが追加されていれば、以前クリアした人も続きから遊べる
   let status = saved?.status === 'gaveUp' ? 'gaveUp' : 'playing';
   if (status === 'playing' && solved.length === validIds.size && validIds.size > 0) status = 'cleared';
-  return { solved, hints, elapsedMs, status: status as SavedProgress['status'] };
+  const zukanUsed = saved?.zukanUsed === true;
+  return { solved, hints, elapsedMs, status: status as SavedProgress['status'], zukanUsed };
 }
 
 export const saveProgress = (p: SavedProgress) => write(PROGRESS_KEY, p);
