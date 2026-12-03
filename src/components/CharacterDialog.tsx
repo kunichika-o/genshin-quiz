@@ -116,20 +116,31 @@ export function CharacterDialog({ character: c, unveiled, usedHints, visible, ca
               </a>
               {nav && (
                 <nav className="profile-nav" aria-label="キャラクターの移動">
-                  <button type="button" className="nav-btn" onClick={() => nav.go(nav.prev)} aria-label={`前のキャラ: ${nav.prev.name}`}>
-                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                      <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
+                  {/* 広い画面ではモーダルの外の左右に浮かせ、狭い画面ではここ（下段）に並べる */}
+                  {(['prev', 'next'] as const).map((dir) => (
+                    <button
+                      key={dir}
+                      type="button"
+                      className={`nav-btn nav-${dir}`}
+                      onClick={() => nav.go(nav[dir])}
+                      aria-label={`${dir === 'prev' ? '前' : '次'}のキャラ: ${nav[dir].name}`}
+                    >
+                      <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                        <path
+                          d={dir === 'prev' ? 'M10 3L5 8l5 5' : 'M6 3l5 5-5 5'}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  ))}
                   <span className="nav-pos">
                     {nav.index + 1} / {nav.total}
                     <span className="nav-hint">← → キーでも移動できます</span>
                   </span>
-                  <button type="button" className="nav-btn" onClick={() => nav.go(nav.next)} aria-label={`次のキャラ: ${nav.next.name}`}>
-                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                      <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
                 </nav>
               )}
             </>

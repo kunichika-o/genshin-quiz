@@ -909,7 +909,7 @@ main {
 .profile-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
   margin-top: 18px;
   padding-top: 14px;
@@ -928,7 +928,7 @@ main {
   background: rgba(255, 255, 255, 0.04);
   color: var(--cream);
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .nav-btn:hover {
@@ -941,7 +941,14 @@ main {
   outline-offset: 2px;
 }
 
+/* 狭い画面: 下段に「‹ 6/122 ›」と並べる */
+.nav-prev {
+  order: 0;
+  margin-right: auto;
+}
+
 .nav-pos {
+  order: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -950,9 +957,46 @@ main {
   color: var(--text);
 }
 
+.nav-next {
+  order: 2;
+  margin-left: auto;
+}
+
 .nav-hint {
   font-size: 10px;
   color: var(--muted);
+}
+
+/* 広い画面: モーダルの外の左右に、縦は中央に浮かせる
+   （<dialog> の中でも position: fixed は画面基準になり、はみ出しても切れない） */
+@media (min-width: 680px) {
+  .nav-prev,
+  .nav-next {
+    position: fixed;
+    top: 50%;
+    width: 52px;
+    height: 52px;
+    margin: 0;
+    transform: translateY(-50%);
+    border-color: rgba(211, 188, 142, 0.5);
+    background: rgba(26, 34, 51, 0.92);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  /* モーダルの幅は min(520px, 100vw - 24px)。その外側に 18px あけて置く */
+  .nav-prev {
+    left: calc(50% - min(260px, 50vw - 12px) - 18px - 52px);
+  }
+
+  .nav-next {
+    right: calc(50% - min(260px, 50vw - 12px) - 18px - 52px);
+  }
+
+  .nav-prev:hover,
+  .nav-next:hover {
+    background: rgba(40, 50, 72, 0.96);
+    transform: translateY(-50%) scale(1.06);
+  }
 }
 
 /* キーボードのない端末では矢印キーの案内を出さない */
