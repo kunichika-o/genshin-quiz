@@ -139,7 +139,6 @@ export function CharacterDialog({ character: c, unveiled, usedHints, visible, ca
                   ))}
                   <span className="nav-pos">
                     {nav.index + 1} / {nav.total}
-                    <span className="nav-hint">← → キーでも移動できます</span>
                   </span>
                 </nav>
               )}

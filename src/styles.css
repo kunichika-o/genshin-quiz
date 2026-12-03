@@ -962,11 +962,6 @@ main {
   margin-left: auto;
 }
 
-.nav-hint {
-  font-size: 10px;
-  color: var(--muted);
-}
-
 /* 広い画面: モーダルの外の左右に、縦は中央に浮かせる
    （<dialog> の中でも position: fixed は画面基準になり、はみ出しても切れない） */
 @media (min-width: 680px) {
@@ -996,13 +991,6 @@ main {
   .nav-next:hover {
     background: rgba(40, 50, 72, 0.96);
     transform: translateY(-50%) scale(1.06);
-  }
-}
-
-/* キーボードのない端末では矢印キーの案内を出さない */
-@media (hover: none) {
-  .nav-hint {
-    display: none;
   }
 }
 
