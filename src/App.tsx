@@ -72,13 +72,22 @@ export default function App() {
     if (confirm('ギブアップして答えを表示しますか？')) quiz.giveUp();
   }
 
+  // やり直すたびに回答欄を作り直して、前回のメッセージや入力を残さない
+  const [session, setSession] = useState(0);
+
   function restart() {
     if (confirm('進捗をリセットして最初からやり直しますか？')) {
       quiz.restart();
       setResultOpen(false);
       setUnsolvedOnly(false);
+      setSession((n) => n + 1);
     }
   }
+
+  // やり直したら回答欄にカーソルを置く
+  useEffect(() => {
+    if (session > 0) inputRef.current?.focus({ preventScroll: true });
+  }, [session]);
 
   return (
     <>
@@ -92,6 +101,7 @@ export default function App() {
 
       <main>
         <AnswerBar
+          key={session}
           ref={inputRef}
           quiz={quiz}
           onCorrect={onCorrect}
