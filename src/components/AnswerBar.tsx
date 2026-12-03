@@ -7,7 +7,7 @@ type Message = { tone: 'info' | 'correct' | 'wrong'; text: string };
 
 const INITIAL: Message = {
   tone: 'info',
-  text: 'フルネームで答えよう（正式名・ひらがな読み・英語名のどれでもOK）。',
+  text: 'フルネームを入力して Enter で回答（正式名・ひらがな読み・英語名のどれでもOK）。',
 };
 
 interface Props {
@@ -34,8 +34,8 @@ export const AnswerBar = forwardRef<HTMLInputElement, Props>(function AnswerBar(
   const compositionEndAt = useRef(0);
   const playing = quiz.status === 'playing';
 
-  function judge(input: string, commit: boolean) {
-    const result = quiz.answer(input, commit);
+  function judge(input: string) {
+    const result = quiz.answer(input);
     if (result.kind === 'correct') {
       const names = result.characters.map((c) => `${c.name}（${elementOf(c.element).label}）`).join('、');
       setMessage({ tone: 'correct', text: `正解！ ${names}` });
@@ -58,9 +58,9 @@ export const AnswerBar = forwardRef<HTMLInputElement, Props>(function AnswerBar(
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    // Safari では IME 確定の Enter でもフォーム送信が起きるので、確定直後の送信は無視する
-    if (Date.now() - compositionEndAt.current < 80) return;
-    if (playing) judge(value, true);
+    // 変換中の Enter は確定のためのもの。Safari では確定の Enter でも送信が起きるので、確定直後の送信も無視する
+    if (composing || Date.now() - compositionEndAt.current < 80) return;
+    if (playing) judge(value);
   }
 
   const statusText =
@@ -129,14 +129,12 @@ export const AnswerBar = forwardRef<HTMLInputElement, Props>(function AnswerBar(
           onChange={(e) => {
             setValue(e.target.value);
             quiz.start();
-            // 入力中（IME変換中を除く）に正解と一致したら自動で回答する
-            if (!composing && !(e.nativeEvent as InputEvent).isComposing) judge(e.target.value, false);
           }}
+          // 回答は Enter（回答ボタン）で送信したときだけ判定する。IME の確定の Enter では判定しない
           onCompositionStart={() => setComposing(true)}
-          onCompositionEnd={(e) => {
+          onCompositionEnd={() => {
             setComposing(false);
             compositionEndAt.current = Date.now();
-            judge(e.currentTarget.value, false);
           }}
         />
         <button type="submit" disabled={!playing}>

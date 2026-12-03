@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import type { Character } from '../types.ts';
-import { buildAnswerIndex, findCharacters, isPartOfName, isStartOfOtherAnswer } from '../lib/answers.ts';
+import { buildAnswerIndex, findCharacters, isPartOfName } from '../lib/answers.ts';
 import type { HintKey } from '../lib/meta.ts';
 import { clearProgress, loadProgress, saveProgress, updateBest } from '../lib/storage.ts';
 
@@ -127,21 +127,16 @@ export function useQuiz(characters: Character[]) {
   /** タイマーを止める（次に入力欄を触ると再開する） */
   const pause = useCallback(() => dispatch({ type: 'pause', now: Date.now() }), []);
 
-  /** 入力を判定する。commit=false のときは正解した場合だけ反映（入力中の自動判定用） */
+  /** 送信された回答を判定する */
   const answer = useCallback(
-    (input: string, commit: boolean): AnswerResult => {
+    (input: string): AnswerResult => {
       if (!input.trim()) return { kind: 'empty' };
       const ids = findCharacters(index, input);
       const fresh = ids.filter((id) => !state.solved.includes(id));
-      // 入力中（commit=false）は、まだ答えていない別キャラの名前の途中なら待つ（Enter で決定できる）
-      if (!commit && fresh.length > 0 && isStartOfOtherAnswer(index, input, new Set([...state.solved, ...fresh]))) {
-        return { kind: 'empty' };
-      }
       if (fresh.length > 0 && state.status === 'playing') {
         dispatch({ type: 'solve', ids: fresh, now: Date.now(), total });
         return { kind: 'correct', characters: fresh.map((id) => byId.get(id)!) };
       }
-      if (!commit) return { kind: 'empty' };
       if (ids.length > 0) return { kind: 'already', characters: ids.map((id) => byId.get(id)!) };
       if (isPartOfName(index, input)) return { kind: 'partial' };
       return { kind: 'wrong' };

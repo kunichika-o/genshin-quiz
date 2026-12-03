@@ -45,19 +45,6 @@ export function isPartOfName(index: AnswerIndex, input: string): boolean {
   return false;
 }
 
-/**
- * 入力が、別のキャラ（except 以外）の答えの途中でもあるか。
- * 例:「しょう」（魈）は「しょうり」（鍾離）の途中なので、入力中に自動で正解にしない
- */
-export function isStartOfOtherAnswer(index: AnswerIndex, input: string, except: Set<string>): boolean {
-  const key = normalize(input);
-  if (!key) return false;
-  for (const [name, ids] of index) {
-    if (name !== key && name.startsWith(key) && ids.some((id) => !except.has(id))) return true;
-  }
-  return false;
-}
-
 export function findCharacters(index: AnswerIndex, input: string): string[] {
   const key = normalize(input);
   return key ? (index.get(key) ?? []) : [];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import data from '../data/characters.json';
 import type { CharacterData } from '../types.ts';
-import { acceptedAnswers, buildAnswerIndex, findCharacters, isPartOfName, isStartOfOtherAnswer, normalize } from './answers.ts';
+import { acceptedAnswers, buildAnswerIndex, findCharacters, isPartOfName, normalize } from './answers.ts';
 import { versionOrder } from './version.ts';
 
 const { characters } = data as CharacterData;
@@ -12,6 +12,7 @@ describe('normalize', () => {
   it('カタカナ・ひらがな（混在も）・全角半角・空白・大文字小文字を同一視する', () => {
     expect(normalize('フリーナ')).toBe(normalize('ふりーな'));
     expect(normalize('あンばー')).toBe(normalize('アンバー'));
+    expect(normalize('あんバー')).toBe(normalize('アンバー'));
     expect(normalize('ﾌﾘｰﾅ')).toBe(normalize('フリーナ'));
     expect(normalize(' Hu  Tao ')).toBe(normalize('hutao'));
   });
@@ -32,6 +33,7 @@ describe('回答判定（実データ）', () => {
     expect(nameOf('しょうり')).toEqual(['鍾離']);
     expect(nameOf('かえではらかずは')).toEqual(['楓原万葉']);
     expect(nameOf('あンばー')).toEqual(['アンバー']);
+    expect(nameOf('あんバー')).toEqual(['アンバー']);
     expect(nameOf('まーゔぃか')).toEqual(['マーヴィカ']);
     expect(nameOf('raiden shogun')).toEqual(['雷電将軍']);
   });
@@ -48,15 +50,6 @@ describe('回答判定（実データ）', () => {
     expect(isPartOfName(index, '鍾り')).toBe(false);
     expect(isPartOfName(index, 'ぱいもん')).toBe(false);
     expect(isPartOfName(index, 'あ')).toBe(false);
-  });
-
-  it('別キャラの名前の途中でもある入力を判定できる（入力中の自動正解を待つ用）', () => {
-    const id = (name: string) => characters.find((c) => c.name === name)!.id;
-    expect(isStartOfOtherAnswer(index, 'しょう', new Set())).toBe(true); // 鍾離（しょうり）の途中
-    expect(isStartOfOtherAnswer(index, 'しょう', new Set([id('鍾離')]))).toBe(false); // 鍾離を正解済みなら待たない
-    expect(isStartOfOtherAnswer(index, 'りね', new Set())).toBe(true); // リネット
-    expect(isStartOfOtherAnswer(index, 'かんう', new Set())).toBe(true); // 閑雲（かんうん）
-    expect(isStartOfOtherAnswer(index, 'ふーたお', new Set())).toBe(false);
   });
 
   it('不正解は空', () => {
