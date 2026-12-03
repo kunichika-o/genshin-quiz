@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Character } from '../types.ts';
 import { HINTS, elementOf, type HintKey } from '../lib/meta.ts';
 import { versionLabel } from '../lib/version.ts';
@@ -15,18 +15,67 @@ interface Props {
   canUseHints: boolean;
   onHint: (id: string, key: HintKey) => void;
   onClose: () => void;
+  /** 図鑑モードで前後のキャラに移動する（矢印キー・ボタン・スワイプ） */
+  nav?: {
+    index: number;
+    total: number;
+    prev: Character;
+    next: Character;
+    go: (c: Character) => void;
+  };
 }
 
-export function CharacterDialog({ character: c, unveiled, usedHints, visible, canUseHints, onHint, onClose }: Props) {
+export function CharacterDialog({ character: c, unveiled, usedHints, visible, canUseHints, onHint, onClose, nav }: Props) {
   const el = c ? elementOf(c.element) : null;
+  const navRef = useRef(nav);
+  navRef.current = nav;
+
+  // ← → キーで前後のキャラへ
+  useEffect(() => {
+    if (!c) return;
+    const onKey = (e: KeyboardEvent) => {
+      const n = navRef.current;
+      if (!n || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        n.go(n.prev);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        n.go(n.next);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [c]);
+
+  // 次・前のキャラの画像を先に読み込んで、切り替えをなめらかにする
+  useEffect(() => {
+    if (!nav) return;
+    for (const n of [nav.prev, nav.next]) new Image().src = import.meta.env.BASE_URL + n.image;
+  }, [nav?.prev, nav?.next]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // スマホ: 左右にスワイプして前後のキャラへ
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touch.current;
+    touch.current = null;
+    if (!start || !nav) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) nav.go(dx < 0 ? nav.next : nav.prev);
+  };
+
   return (
     <Modal open={c !== null} onClose={onClose} labelledBy="character-dialog-title" className="character-dialog">
       {c && el && (
-        <div style={{ '--el': el.color } as CSSProperties}>
+        <div style={{ '--el': el.color } as CSSProperties} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           {unveiled ? (
             <>
               <div className="profile-head">
-                <CharacterImage character={c} className={`profile-img rarity-${c.rarity}`} />
+                <CharacterImage key={c.id} character={c} className={`profile-img rarity-${c.rarity}`} />
                 <div>
                   <p className="profile-element">
                     <span className="el-dot" /> {el.label}元素 ・ {'★'.repeat(c.rarity)}
@@ -65,6 +114,24 @@ export function CharacterDialog({ character: c, unveiled, usedHints, visible, ca
               >
                 HoYoWiki で詳しく見る ↗
               </a>
+              {nav && (
+                <nav className="profile-nav" aria-label="キャラクターの移動">
+                  <button type="button" className="nav-btn" onClick={() => nav.go(nav.prev)} aria-label={`前のキャラ: ${nav.prev.name}`}>
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                      <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                  <span className="nav-pos">
+                    {nav.index + 1} / {nav.total}
+                    <span className="nav-hint">← → キーでも移動できます</span>
+                  </span>
+                  <button type="button" className="nav-btn" onClick={() => nav.go(nav.next)} aria-label={`次のキャラ: ${nav.next.name}`}>
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                      <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                </nav>
+              )}
             </>
           ) : (
             <>

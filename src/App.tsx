@@ -52,6 +52,23 @@ export default function App() {
   );
   const revealed = quiz.status === 'gaveUp';
 
+  // 図鑑のプロフィールで前後に移動するための順番（画面の並びどおり。端まで行くと反対側へ）
+  const zukanOrder = useMemo(
+    () => zukanGroups.flatMap((g) => (g.children ? g.children.flatMap((child) => child.characters) : g.characters)),
+    [zukanGroups],
+  );
+  const zukanIndex = mode === 'zukan' && selected ? zukanOrder.findIndex((c) => c.id === selected.id) : -1;
+  const zukanNav =
+    zukanIndex >= 0
+      ? {
+          index: zukanIndex,
+          total: zukanOrder.length,
+          prev: zukanOrder[(zukanIndex - 1 + zukanOrder.length) % zukanOrder.length],
+          next: zukanOrder[(zukanIndex + 1) % zukanOrder.length],
+          go: setSelected,
+        }
+      : undefined;
+
   useEffect(
     () => saveSettings({ groupBy, sub, sound: soundOn, volume, zukanSub }),
     [groupBy, sub, soundOn, volume, zukanSub],
@@ -284,6 +301,7 @@ export default function App() {
         canUseHints={quiz.status === 'playing'}
         onHint={quiz.takeHint}
         onClose={closeCharacter}
+        nav={zukanNav}
       />
       <ResultDialog
         open={resultOpen}

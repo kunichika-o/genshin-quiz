@@ -905,6 +905,63 @@ main {
   font-size: 12px;
 }
 
+/* 図鑑のプロフィール: 前後のキャラへ移動 */
+.profile-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.nav-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid rgba(211, 188, 142, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--cream);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--gold);
+}
+
+.nav-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.nav-pos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.nav-hint {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* キーボードのない端末では矢印キーの案内を出さない */
+@media (hover: none) {
+  .nav-hint {
+    display: none;
+  }
+}
+
 /* ---------- 結果 ---------- */
 .result-dialog {
   width: min(640px, calc(100vw - 24px));
