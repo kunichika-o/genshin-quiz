@@ -66,7 +66,7 @@ HoYoWiki の「キャラ図鑑」（NPC は別の図鑑なので入らない）�
 
 ## SNS のプレビュー画像
 
-URL を X や LINE に貼ったときに出る画像（1200×630）は、デプロイ時に `npm run og-image` で作ります。文字と「?」マスだけの下地（`assets/og-base.png`、ゲームの画像は含まない）に、キャラのアイコンを貼り付けます。`SHOW_IMAGES` が `false` のときは下地をそのまま使います。
+URL を X や LINE に貼ったときに出る画像（1200×630）は、デプロイ時に `npm run og-image` で作ります。文字と「?」マスだけの下地（`assets/og-base.png`、ゲームの画像は含まない）に、キャラのアイコンを貼り付けます。`SHOW_IMAGES` が `false` のときは下地をそのまま使います（切り替え方は「画像を外す」を参照）。
 
 タイトルなど下地の文字を変えたときは、日本語フォントのある Mac で `npm run og-image -- --base` を実行し、`assets/og-base.png` をコミットしてください。公開URLを変えたときは `.env` の `VITE_SITE_URL` を書き換えます。
 
@@ -79,10 +79,12 @@ URL を X や LINE に貼ったときに出る画像（1200×630）は、デプ�
 ## 権利者から連絡が来たとき
 
 ### 画像を外す（コードの変更は不要）
-1. **Settings → Secrets and variables → Actions → Variables** で `SHOW_IMAGES` を作り、値を `false` にする
+リポジトリ変数 `SHOW_IMAGES`（初期値 `true`）で切り替えます。
+
+1. **Settings → Secrets and variables → Actions → Variables** で `SHOW_IMAGES` の値を `false` に変更する
 2. **Actions → データ更新とデプロイ → Run workflow** を実行する
 
-数分で、画像なし（名前の1文字目を表示）のサイトに置き換わります。画像はリポジトリに含めていないので、履歴の削除などは必要ありません。元に戻すときは `SHOW_IMAGES` を消すか `true` にして、もう一度実行します。
+数分で、画像なし（名前の1文字目を表示）のサイトに置き換わります。SNS 用のプレビュー画像も「?」だけの版になります。画像はリポジトリに含めていないので、履歴の削除などは必要ありません。元に戻すときは値を `true` に戻して、もう一度実行します。
 
 `gh` コマンドを使う場合:
 
