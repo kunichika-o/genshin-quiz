@@ -81,7 +81,9 @@ export function useQuiz(characters: Character[]) {
 
   const [state, dispatch] = useReducer(reducer, undefined, (): State => {
     const saved = loadProgress(new Set(byId.keys()));
-    return { ...saved, elapsedBefore: saved.elapsedMs, runningSince: null };
+    // 遊んでいる途中（1人以上正解済み）なら、開いた（再読み込みした）時点からタイマーを再開する
+    const inProgress = saved.status === 'playing' && saved.solved.length > 0;
+    return { ...saved, elapsedBefore: saved.elapsedMs, runningSince: inProgress ? Date.now() : null };
   });
 
   // 表示用の時計（1秒ごとに再描画）
