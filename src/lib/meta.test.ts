@@ -29,6 +29,18 @@ describe('visibleHints', () => {
   });
 });
 
+describe('誕生日順', () => {
+  it('1月から12月の順に並び、月の中は日付順', () => {
+    const groups = groupCharacters(characters, 'birthday');
+    expect(groups[0].label).toBe('1月');
+    expect(groups.at(-1)!.label).toBe('12月');
+    for (const g of groups) {
+      const days = g.characters.map((c) => Number(c.birthday.match(/月(\d+)日/)![1]));
+      expect(days, g.label).toEqual([...days].sort((a, b) => a - b));
+    }
+  });
+});
+
 describe('図鑑の小分け', () => {
   it('レア度でも全キャラがちょうど1回ずつ分かれる', () => {
     const ids = groupCharacters(characters, 'rarity').flatMap((g) => g.characters.map((c) => c.id));

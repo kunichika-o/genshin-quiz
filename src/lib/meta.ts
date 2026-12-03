@@ -49,7 +49,7 @@ export const SUB_OPTIONS: { key: SubHint; label: string }[] = [
   { key: 'none', label: 'なし' },
 ];
 
-export type GroupBy = 'element' | 'weapon' | 'region' | 'affiliation' | 'version';
+export type GroupBy = 'element' | 'weapon' | 'region' | 'affiliation' | 'version' | 'birthday';
 
 /** 図鑑モードの「小分け」（各グループの中をさらに分ける） */
 export type ZukanSub = 'none' | 'element' | 'weapon' | 'region' | 'rarity' | 'version';
@@ -79,7 +79,14 @@ export const GROUP_OPTIONS: { key: GroupBy; label: string }[] = [
   { key: 'region', label: '地域別' },
   { key: 'affiliation', label: '所属別' },
   { key: 'version', label: '実装時期別' },
+  { key: 'birthday', label: '誕生日順' },
 ];
+
+/** 「7月15日」→ [7, 15]。読めなければ null */
+function parseBirthday(s: string): [number, number] | null {
+  const m = s.match(/(\d{1,2})月(\d{1,2})日/);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
 
 /** 武器種の表示順（ゲーム内の順）。ここにない武器種は末尾に追加される */
 const WEAPON_ORDER = ['片手剣', '両手剣', '長柄武器', '弓', '法器'];
@@ -160,6 +167,23 @@ export function groupCharacters(characters: Character[], by: GroupBy | 'rarity')
     })).filter((g) => g.characters.length > 0);
   }
   if (by === 'affiliation') return groupByAffiliation(characters);
+  if (by === 'birthday') {
+    // 1月〜12月に分け、月の中は日付順（誕生日が不明なキャラは最後）
+    const months = new Map<number, Character[]>();
+    for (const c of characters) {
+      const month = parseBirthday(c.birthday)?.[0] ?? 13;
+      months.set(month, [...(months.get(month) ?? []), c]);
+    }
+    return [...months.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([month, list]) => ({
+        key: `b:${month}`,
+        label: month === 13 ? '誕生日不明' : `${month}月`,
+        characters: [...list].sort(
+          (a, b) => (parseBirthday(a.birthday)?.[1] ?? 99) - (parseBirthday(b.birthday)?.[1] ?? 99) || compareRelease(a, b),
+        ),
+      }));
+  }
   if (by === 'weapon') {
     const rank = (w: string) => (WEAPON_ORDER.includes(w) ? WEAPON_ORDER.indexOf(w) : WEAPON_ORDER.length);
     const weapons = [...new Set(characters.map((c) => c.weapon))].sort((a, b) => rank(a) - rank(b));

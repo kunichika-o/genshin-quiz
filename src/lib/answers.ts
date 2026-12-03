@@ -1,30 +1,18 @@
 import type { Character } from '../types.ts';
 
-const SMALL_KANA: Record<string, string> = {
-  ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お',
-  ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ゎ: 'わ', っ: 'つ', ゕ: 'か', ゖ: 'け',
-};
-
 /**
- * 回答の表記ゆれを吸収する。
- * - 全角/半角・大文字/小文字・空白・記号を無視
- * - カタカナ → ひらがな
- * - ヴ行 → バ行（「まーびか」でも「まーゔぃか」でも可）
- * - 小書き仮名 → 通常の仮名、長音「ー」は無視（「いえらん」「ふうたお」なども可）
+ * 回答を比べやすい形にそろえる。フルネームの完全一致が原則で、そろえるのは次だけ。
+ * - 全角/半角・大文字/小文字（英語名の「Hu Tao」「hutao」など）
+ * - 空白と記号
+ * - カタカナ → ひらがな（「アンバー」「あんばー」「あンばー」は同じ）
+ * 長音・小さい文字・ヴの書き換えなどの言い換えは受け付けない（「あんば」「いえらん」は不正解）。
  */
 export function normalize(input: string): string {
   return input
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[\s・･.,，、。'’`"“”!！?？\-‐－_~〜「」『』()（）［］[\]]/g, '')
-    .replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60))
-    .replace(/ゔぁ/g, 'ば')
-    .replace(/ゔぃ/g, 'び')
-    .replace(/ゔぇ/g, 'べ')
-    .replace(/ゔぉ/g, 'ぼ')
-    .replace(/ゔ/g, 'ぶ')
-    .replace(/[ぁぃぅぇぉゃゅょゎっゕゖ]/g, (ch) => SMALL_KANA[ch] ?? ch)
-    .replace(/[ーｰ]/g, '');
+    .replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
 }
 
 /** そのキャラクターの正解として受け付ける文字列（正規化前） */
@@ -47,6 +35,27 @@ export function buildAnswerIndex(characters: Character[]): AnswerIndex {
     }
   }
   return index;
+}
+
+/** 入力が誰かのフルネームの一部（2文字以上）か。「フルネームで入力してください」の案内に使う */
+export function isPartOfName(index: AnswerIndex, input: string): boolean {
+  const key = normalize(input);
+  if ([...key].length < 2) return false;
+  for (const name of index.keys()) if (name !== key && name.includes(key)) return true;
+  return false;
+}
+
+/**
+ * 入力が、別のキャラ（except 以外）の答えの途中でもあるか。
+ * 例:「しょう」（魈）は「しょうり」（鍾離）の途中なので、入力中に自動で正解にしない
+ */
+export function isStartOfOtherAnswer(index: AnswerIndex, input: string, except: Set<string>): boolean {
+  const key = normalize(input);
+  if (!key) return false;
+  for (const [name, ids] of index) {
+    if (name !== key && name.startsWith(key) && ids.some((id) => !except.has(id))) return true;
+  }
+  return false;
 }
 
 export function findCharacters(index: AnswerIndex, input: string): string[] {

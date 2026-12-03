@@ -441,10 +441,7 @@
       "readings": [
         "さんごのみやここみ"
       ],
-      "aliases": [
-        "心海",
-        "ここみ"
-      ],
+      "aliases": [],
       "element": "hydro",
       "weapon": "法器",
       "region": "稲妻",
@@ -465,10 +462,7 @@
       "readings": [
         "かみさとあやと"
       ],
-      "aliases": [
-        "綾人",
-        "あやと"
-      ],
+      "aliases": [],
       "element": "hydro",
       "weapon": "片手剣",
       "region": "稲妻",
@@ -778,10 +772,7 @@
       "readings": [
         "かえではらかずは"
       ],
-      "aliases": [
-        "万葉",
-        "かずは"
-      ],
+      "aliases": [],
       "element": "anemo",
       "weapon": "片手剣",
       "region": "稲妻",
@@ -823,10 +814,7 @@
       "readings": [
         "しかのいんへいぞう"
       ],
-      "aliases": [
-        "平蔵",
-        "へいぞう"
-      ],
+      "aliases": [],
       "element": "anemo",
       "weapon": "法器",
       "region": "稲妻",
@@ -967,10 +955,7 @@
       "readings": [
         "ゆめみづきみずき"
       ],
-      "aliases": [
-        "瑞希",
-        "みずき"
-      ],
+      "aliases": [],
       "element": "anemo",
       "weapon": "法器",
       "region": "稲妻",
@@ -1185,10 +1170,7 @@
       "readings": [
         "くじょうさら"
       ],
-      "aliases": [
-        "裟羅",
-        "さら"
-      ],
+      "aliases": [],
       "element": "electro",
       "weapon": "弓",
       "region": "稲妻",
@@ -1209,10 +1191,7 @@
       "readings": [
         "らいでんしょうぐん"
       ],
-      "aliases": [
-        "雷電",
-        "らいでん"
-      ],
+      "aliases": [],
       "element": "electro",
       "weapon": "長柄武器",
       "region": "稲妻",
@@ -1233,10 +1212,7 @@
       "readings": [
         "やえみこ"
       ],
-      "aliases": [
-        "神子",
-        "みこ"
-      ],
+      "aliases": [],
       "element": "electro",
       "weapon": "法器",
       "region": "稲妻",
@@ -1257,10 +1233,7 @@
       "readings": [
         "くきしのぶ"
       ],
-      "aliases": [
-        "忍",
-        "しのぶ"
-      ],
+      "aliases": [],
       "element": "electro",
       "weapon": "片手剣",
       "region": "稲妻",
@@ -1880,10 +1853,7 @@
       "readings": [
         "かみさとあやか"
       ],
-      "aliases": [
-        "綾華",
-        "あやか"
-      ],
+      "aliases": [],
       "element": "cryo",
       "weapon": "片手剣",
       "region": "稲妻",
@@ -2252,10 +2222,7 @@
       "readings": [
         "あらたきいっと"
       ],
-      "aliases": [
-        "一斗",
-        "いっと"
-      ],
+      "aliases": [],
       "element": "geo",
       "weapon": "両手剣",
       "region": "稲妻",

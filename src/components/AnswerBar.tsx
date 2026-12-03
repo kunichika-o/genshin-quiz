@@ -7,7 +7,7 @@ type Message = { tone: 'info' | 'correct' | 'wrong'; text: string };
 
 const INITIAL: Message = {
   tone: 'info',
-  text: '正式名・ひらがな読み・英語名のどれでも回答できます。',
+  text: 'フルネームで答えよう（正式名・ひらがな読み・英語名のどれでもOK）。',
 };
 
 interface Props {
@@ -45,6 +45,10 @@ export const AnswerBar = forwardRef<HTMLInputElement, Props>(function AnswerBar(
       setMessage({ tone: 'info', text: `${result.characters.map((c) => c.name).join('、')} は回答済みです。` });
       setValue('');
       onAlready();
+    } else if (result.kind === 'partial') {
+      setMessage({ tone: 'wrong', text: `「${input.trim()}」は名前の一部です。フルネームで入力してください。` });
+      setShaking(true);
+      onWrong();
     } else if (result.kind === 'wrong') {
       setMessage({ tone: 'wrong', text: `「${input.trim()}」は見つかりませんでした。` });
       setShaking(true);
