@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import type { Character } from '../types.ts';
 import { ELEMENTS } from '../lib/meta.ts';
 import { formatTime, percent } from '../lib/format.ts';
@@ -21,6 +21,13 @@ interface Props {
 
 // ビルド時の事前描画（サーバー側）では location が無いので空にする
 const pageUrl = () => (typeof location === 'undefined' ? '' : location.origin + location.pathname);
+
+/** 画像をクリップボードにコピーできるか（X の投稿欄に貼り付けてもらうため） */
+function canCopyImage(): boolean {
+  if (typeof navigator === 'undefined' || typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) return false;
+  const supports = (ClipboardItem as unknown as { supports?: (type: string) => boolean }).supports;
+  return supports ? supports('image/png') : true;
+}
 
 export function ResultDialog({ open, onClose, characters, solved, status, elapsedMs: liveMs, hintCount, zukanUsed, isNewBest }: Props) {
   // 開いた時点のタイムで固定する（プレイ中に開いても毎秒描き直さない）
@@ -93,6 +100,23 @@ export function ResultDialog({ open, onClose, characters, solved, status, elapse
     'https://twitter.com/intent/tweet?' +
     new URLSearchParams({ text: shareText, url: pageUrl(), hashtags: '原神,原神クイズ' }).toString();
 
+  // X のポスト画面にはリンクで画像を渡せないので、結果画像をコピーしてから開き、貼り付けてもらう
+  async function postToX(e: ReactMouseEvent<HTMLAnchorElement>) {
+    const canvas = canvasRef.current;
+    if (!canvas || !canCopyImage()) return; // コピーできない環境では普通にリンクとして開く
+    e.preventDefault();
+    try {
+      // Safari はクリックの処理中に write を呼ぶ必要があるので、画像は Promise のまま渡す
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': canvasToBlob(canvas) })]);
+      setNotice('結果画像をコピーしました。X の投稿欄に貼り付けてください（⌘V / Ctrl+V）。');
+    } catch {
+      setNotice('');
+    }
+    const w = window.open(tweetUrl, '_blank');
+    if (w) w.opener = null;
+    else setNotice('X を開けませんでした（ポップアップがブロックされた可能性があります）。');
+  }
+
   return (
     <Modal open={open} onClose={onClose} labelledBy="result-title" className="result-dialog">
       <h2 id="result-title" className="result-title">
@@ -134,7 +158,7 @@ export function ResultDialog({ open, onClose, characters, solved, status, elapse
       <canvas ref={canvasRef} className="result-canvas" aria-label="結果カードの画像" />
 
       <div className="result-actions">
-        <a className="btn primary" href={tweetUrl} target="_blank" rel="noopener noreferrer">
+        <a className="btn primary" href={tweetUrl} target="_blank" rel="noopener noreferrer" onClick={postToX}>
           X でポスト
         </a>
         <button type="button" className="btn" onClick={shareImage}>
@@ -147,6 +171,9 @@ export function ResultDialog({ open, onClose, characters, solved, status, elapse
           テキストをコピー
         </button>
       </div>
+      {canCopyImage() && (
+        <p className="note">「X でポスト」を押すと結果画像もコピーされます。投稿欄に貼り付けると画像付きで投稿できます。</p>
+      )}
       <p className="note" aria-live="polite">
         {notice}
       </p>
